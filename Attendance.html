@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Attendance</title>
+
+<style>
+body{font-family:Arial;text-align:center;background:#f5f5f5;}
+table{margin:auto;margin-top:20px;border-collapse:collapse;width:70%;}
+th,td{padding:10px;border:1px solid #ccc;}
+button{padding:10px 20px;background:#28a745;color:white;border:none;}
+</style>
+
+</head>
+<body>
+
+<h2>Attendance System</h2>
+
+<select id="classSelect" onchange="loadStudents()">
+    <option value="">Select Class</option>
+    <option value="1">1st</option>
+    <option value="2">2nd</option>
+    <option value="3">3rd</option>
+    <option value="4">4th</option>
+    <option value="5">5th</option>
+    <option value="6">6th</option>
+    <option value="7">7th</option>
+    <option value="8">8th</option>
+    <option value="9">9th</option>
+    <option value="10">10th</option>
+</select>
+
+<table id="table">
+<tr>
+    <th>Name</th>
+    <th>Present</th>
+    <th>Absent</th>
+</tr>
+</table>
+
+<br>
+<button onclick="saveAttendance()">Save Attendance</button>
+
+<script>
+let students=[];
+
+function loadStudents(){
+    let cls = document.getElementById("classSelect").value;
+
+    fetch("/student/getStudents?class="+cls)  // ✅ FIXED PATH
+    .then(res=>res.json())
+    .then(data=>{
+        console.log(data); // 👈 IMPORTANT DEBUG
+
+        let table=document.getElementById("table");
+
+        table.innerHTML = `
+        <tr>
+            <th>Name</th>
+            <th>Present</th>
+            <th>Absent</th>
+        </tr>`;
+
+        data.forEach(s=>{
+            table.innerHTML += `
+            <tr>
+                <td>${s.name}</td>
+                <td><input type="radio" name="${s.name}" value="Present" checked></td>
+                <td><input type="radio" name="${s.name}" value="Absent"></td>
+            </tr>`;
+        });
+    })
+    .catch(err=>{
+        console.log("Error:", err);
+    });
+}
+
+function saveAttendance(){
+
+    let cls = document.getElementById("classSelect").value;
+
+    if(cls === ""){
+        alert("Please select class");
+        return;
+    }
+
+    let data = []; // ✅ FIXED
+
+    let rows = document.querySelectorAll("#table tr");
+
+    rows.forEach((row, index) => {
+        if(index === 0) return;
+
+        let name = row.cells[0].innerText;
+
+        let selected = row.querySelector('input[type="radio"]:checked');
+
+        if(selected){
+            data.push({
+                name: name,
+                status: selected.value,
+                class: cls
+            });
+        }
+    });
+
+    console.log("Sending Data:", JSON.stringify(data)); // 🔥 DEBUG
+
+    fetch("/student/saveAttendance", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.text())
+    .then(msg => {
+        alert(msg);
+    })
+    .catch(err => {
+        console.log("Error:", err);
+    });
+}
+</script>
+
+</body>
+</html>
